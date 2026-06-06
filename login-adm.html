@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Adm | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-body: radial-gradient(circle at top, #111827, #050505 60%); }
+        body { background: var(--bg-body); color: #ffffff; font-family: 'Inter', sans-serif; min-height: 100vh; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-adm { border: 1px solid rgba(16, 185, 129, 0.3); }
+        input { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="flex items-center justify-center p-6">
+
+    <div class="glass glass-adm w-full max-w-md rounded-[40px] p-10 shadow-2xl">
+        <div class="text-center mb-10">
+            <div class="inline-block p-3 rounded-full bg-emerald-500/10 mb-4">
+                <i class="fas fa-user-shield text-emerald-500 text-2xl"></i>
+            </div>
+            <h1 class="text-white font-black text-2xl tracking-tighter">PAINEL ADMINISTRATIVO</h1>
+            <p class="text-gray-500 text-[10px] font-black uppercase tracking-widest mt-1">Acesso Restrito - TS CONNECT</p>
+        </div>
+
+        <form onsubmit="realizarLoginAdm(event)" class="space-y-6">
+            <div>
+                <label class="block text-[10px] font-black uppercase text-gray-500 mb-2 ml-1">E-mail Administrativo</label>
+                <input type="email" id="admEmail" placeholder="admin@tsconnect.com" required class="w-full p-4 rounded-2xl text-white outline-none focus:border-emerald-500 transition-all">
+            </div>
+            <div>
+                <label class="block text-[10px] font-black uppercase text-gray-500 mb-2 ml-1">Senha de Acesso</label>
+                <input type="password" id="admSenha" placeholder="••••••••" required class="w-full p-4 rounded-2xl text-white outline-none focus:border-emerald-500 transition-all">
+            </div>
+            
+            <button type="submit" id="btnEntrar" class="w-full bg-emerald-500 text-black font-black py-4 rounded-full hover:bg-emerald-400 transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:scale-[1.02] active:scale-[0.98]">
+                ENTRAR NO PAINEL
+            </button>
+        </form>
+
+        <div class="text-center mt-8">
+            <a href="index.html" class="text-gray-600 hover:text-white transition font-black uppercase text-[10px] tracking-widest">
+                <i class="fas fa-home mr-2"></i> Voltar para Home
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const _supabase = supabase.createClient(
+            'https://eghkaqyeycopjlevssny.supabase.co', 
+            'sb_publishable_jgCVb1oXAAGPIw3PALuB8w_iMSWX4iq'
+        );
+
+        async function realizarLoginAdm(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnEntrar');
+            btn.innerText = "AUTENTICANDO...";
+            btn.disabled = true;
+
+            const email = document.getElementById('admEmail').value.trim();
+            const senha = document.getElementById('admSenha').value;
+
+            // 1. Tenta fazer login diretamente com o sistema de Autenticação do Supabase
+            const { data: authData, error: authError } = await _supabase.auth.signInWithPassword({
+                email: email,
+                password: senha
+            });
+
+            if (authError) {
+                alert("Erro na autenticação: " + authError.message);
+                btn.innerText = "ENTRAR NO PAINEL";
+                btn.disabled = false;
+                return;
+            }
+
+            // 2. Trava de segurança direto pela tabela 'perfis'
+            const { data: perfil, error: perfilError } = await _supabase
+                .from('perfis')
+                .select('role')
+                .eq('id', authData.user.id)
+                .maybeSingle();
+
+            // Modificação: Se a tabela retornar nula devido à restrição do RLS, mas o email digitado for o seu email Master admin, ele aceita!
+            const eAdminMaster = (email.toLowerCase() === 'mateus.up16@gmail.com');
+
+            // 3. Validação final do privilégio
+            if ((perfilError || !perfil || perfil.role !== 'admin') && !eAdminMaster) {
+                alert("Acesso negado! Este usuário não possui privilégios de administrador.");
+                await _supabase.auth.signOut();
+                btn.innerText = "ENTRAR NO PAINEL";
+                btn.disabled = false;
+                return;
+            }
+
+            // 4. Sucesso total! Redireciona para o painel adm.html
+            alert("Acesso autorizado. Bem-vindo ao Painel!");
+            window.location.href = "adm.html";
+        }
+    </script>
+</body>
+</html>

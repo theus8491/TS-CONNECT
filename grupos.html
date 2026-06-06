@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grupos | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --bg-body: #09090b; 
+            --text-main: #f4f4f5; 
+        }
+        body { 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+        }
+        
+        .glass { 
+            background: rgba(20, 20, 23, 0.6); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+        }
+
+        /* Card inspirado na imagem de referência */
+        .immersive-card {
+            position: relative;
+            height: 420px;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease;
+        }
+        .immersive-card:hover {
+            transform: scale(1.02) translateY(-4px);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+
+        /* Máscara escura interna para garantir o contraste do texto */
+        .immersive-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, #09090b 0%, rgba(9, 9, 11, 0.85) 45%, rgba(9, 9, 11, 0.2) 100%);
+            z-index: 2;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <header class="w-full max-w-4xl px-4 pt-8 flex justify-center sticky top-0 z-50">
+        <div class="glass flex items-center justify-between gap-8 px-6 py-3 rounded-full w-full max-w-2xl shadow-2xl">
+            <div id="admTrigger" class="text-white font-black text-lg tracking-tighter cursor-pointer select-none uppercase">
+                TS <span class="text-emerald-500">CONNECT</span>
+            </div>
+            <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-widest">
+                <a href="index.html" class="hover:text-emerald-500 transition-colors">Perfis VIP</a>
+                <a href="cadastro.html" class="hover:text-emerald-500 transition-colors">Cadastro</a>
+                <a href="login.html" class="hover:text-emerald-500 transition-colors">Login</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center p-6 space-y-12 w-full max-w-6xl mx-auto pt-10">
+        
+        <div class="max-w-xl text-center px-6 relative w-full">
+            <h1 class="text-white font-black text-4xl mb-3 tracking-tighter uppercase">TS <span class="text-emerald-500">GROUPS</span></h1>
+            <div class="w-12 h-1 bg-emerald-500 mx-auto rounded-full mb-6"></div>
+            <p class="text-zinc-400 text-sm font-medium mb-6">
+                Descubra canais e comunidades exclusivas ou publique seu link para análise da moderação.
+            </p>
+            <button onclick="toggleFormulario()" class="w-full bg-emerald-500 text-black font-bold py-3.5 rounded-xl text-sm hover:bg-emerald-400 transition shadow-lg uppercase tracking-wider">
+                <i class="fas fa-link mr-2"></i> Divulgar Meu Grupo
+            </button>
+        </div>
+
+        <div id="wrapperFormulario" class="w-full hidden flex justify-center mb-6">
+            <div class="glass w-full max-w-md rounded-2xl p-6 text-left shadow-2xl">
+                <h4 class="text-lg font-bold mb-5 text-white uppercase tracking-tight text-center">Formulário de Envio</h4>
+                <form id="formGrupo" onsubmit="cadastrarGrupo(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Nome do Grupo</label>
+                        <input type="text" id="nomeGrupo" required class="w-full bg-zinc-900 border border-white/5 p-3 rounded-xl text-white focus:border-emerald-500 outline-none text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Link de Convite</label>
+                        <input type="url" id="linkGrupo" required placeholder="https://..." class="w-full bg-zinc-900 border border-white/5 p-3 rounded-xl text-white focus:border-emerald-500 outline-none text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Descrição Curta</label>
+                        <textarea id="descGrupo" rows="2" required placeholder="O que rola no grupo?" class="w-full bg-zinc-900 border border-white/5 p-3 rounded-xl text-white focus:border-emerald-500 outline-none text-sm font-medium resize-none"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Imagem de Capa (Fundo)</label>
+                        <div class="relative w-full h-32 rounded-xl bg-zinc-900 border-2 border-dashed border-white/10 hover:border-emerald-500/50 transition-colors flex flex-col items-center justify-center overflow-hidden group cursor-pointer" onclick="document.getElementById('fotoGrupo').click()">
+                            <img id="menuPreviewPic" src="" class="absolute inset-0 w-full h-full object-cover hidden opacity-80 group-hover:opacity-60 transition-opacity">
+                            <div id="uploadPlaceholder" class="z-10 text-center space-y-1 pointer-events-none">
+                                <i id="menuPreviewIcon" class="fas fa-cloud-upload-alt text-2xl text-zinc-500 group-hover:text-emerald-400 transition-colors"></i>
+                                <p class="text-xs text-zinc-400 font-medium" id="statusFoto">Clique para carregar mídia</p>
+                            </div>
+                            <button type="button" id="btnExpandir" onclick="event.stopPropagation(); abrirModalExpandido()" class="hidden absolute right-3 bottom-3 w-8 h-8 rounded-lg bg-zinc-950/80 backdrop-blur text-zinc-300 border border-white/10 hover:text-emerald-400 transition flex items-center justify-center z-20" title="Visualizar cheia">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                        <input type="file" id="fotoGrupo" accept="image/*" onchange="processarImagem(event)" required class="hidden">
+                    </div>
+
+                    <button type="submit" class="w-full bg-zinc-100 text-black font-bold py-3.5 rounded-xl hover:bg-white transition uppercase tracking-wider text-xs mt-2">
+                        Enviar para Revisão
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="containerGrupos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full px-4">
+            <p class="text-zinc-500 text-center col-span-full font-medium">Buscando comunidades ativas...</p>
+        </div>
+    </main>
+
+    <div id="modalFotoExpandida" onclick="fecharModalExpandido(event)" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden z-[100] items-center justify-center p-4">
+        <div class="relative max-w-lg w-full bg-zinc-900 rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+            <button onclick="document.getElementById('modalFotoExpandida').classList.add('hidden')" class="absolute top-4 right-4 bg-black/60 hover:bg-red-500 text-white transition w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold z-30">✕</button>
+            <img id="imgModalExpandida" src="" class="w-full h-auto max-h-[75vh] object-contain">
+        </div>
+    </div>
+
+    <footer class="w-full mt-20 py-8 border-t border-white/5 text-center">
+        <p class="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">© 2026 TS CONNECT. Todos os direitos reservados.</p>
+    </footer>
+
+    <script>
+        const _supabase = supabase.createClient(
+            'https://eghkaqyeycopjlevssny.supabase.co', 
+            'sb_publishable_jgCVb1oXAAGPIw3PALuB8w_iMSWX4iq'
+        );
+
+        let imagemBase64 = "";
+
+        let clicks = 0;
+        document.getElementById('admTrigger').addEventListener('click', () => {
+            clicks++;
+            if (clicks === 3) { window.location.href = 'login-adm.html'; }
+            setTimeout(() => { clicks = 0; }, 1500);
+        });
+
+        function toggleFormulario() { document.getElementById('wrapperFormulario').classList.toggle('hidden'); }
+
+        function processarImagem(event) {
+            const file = event.target.files[0];
+            const imgElement = document.getElementById('menuPreviewPic');
+            const iconElement = document.getElementById('menuPreviewIcon');
+            const statusTexto = document.getElementById('statusFoto');
+            const btnExpandir = document.getElementById('btnExpandir');
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagemBase64 = e.target.result;
+                    imgElement.src = imagemBase64;
+                    imgElement.classList.remove('hidden');
+                    iconElement.classList.add('hidden');
+                    statusTexto.innerText = "Arquivo pronto";
+                    statusTexto.className = "text-emerald-400 font-semibold text-xs";
+                    btnExpandir.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                imgElement.classList.add('hidden');
+                iconElement.classList.remove('hidden');
+                statusTexto.innerText = "Clique para carregar mídia";
+                statusTexto.className = "text-xs text-zinc-400 font-medium";
+                btnExpandir.classList.add('hidden');
+                imagemBase64 = "";
+            }
+        }
+
+        function abrirModalExpandido() {
+            if (imagemBase64) {
+                document.getElementById('imgModalExpandida').src = imagemBase64;
+                document.getElementById('modalFotoExpandida').classList.replace('hidden', 'flex');
+            }
+        }
+
+        function fecharModalExpandido(e) {
+            if (e.target.id === 'modalFotoExpandida') {
+                document.getElementById('modalFotoExpandida').classList.replace('flex', 'hidden');
+            }
+        }
+
+        async function cadastrarGrupo(e) {
+            e.preventDefault();
+            const nome = document.getElementById('nomeGrupo').value;
+            const link_url = document.getElementById('linkGrupo').value;
+            const descricao = document.getElementById('descGrupo').value;
+            const plataforma = link_url.includes('t.me') ? 'telegram' : 'whatsapp';
+
+            const { error } = await _supabase.from('grupos').insert([
+                { nome, link_url, descricao, plataforma, foto_url: imagemBase64, status: 'pendente' }
+            ]);
+
+            if (error) {
+                alert('Erro ao enviar grupo: ' + error.message);
+            } else {
+                alert('Link enviado com sucesso!');
+                document.getElementById('formGrupo').reset();
+                document.getElementById('menuPreviewPic').classList.add('hidden');
+                document.getElementById('menuPreviewIcon').classList.remove('hidden');
+                document.getElementById('statusFoto').innerText = "Clique para carregar mídia";
+                document.getElementById('statusFoto').className = "text-xs text-zinc-400 font-medium";
+                document.getElementById('btnExpandir').classList.add('hidden');
+                imagemBase64 = "";
+                toggleFormulario();
+            }
+        }
+
+        async function carregarGrupos() {
+            const container = document.getElementById('containerGrupos');
+            const { data, error } = await _supabase.from('grupos').select('*').eq('status', 'aprovado');
+            
+            if (error) { container.innerHTML = '<p class="text-red-500 text-center col-span-full">Erro ao carregar dados.</p>'; return; }
+            if (!data || data.length === 0) { container.innerHTML = '<p class="text-zinc-500 text-center col-span-full">Nenhum grupo ativo no momento.</p>'; return; }
+
+            container.innerHTML = data.map(g => {
+                const isTelegram = g.plataforma === 'telegram';
+                const badgeColor = isTelegram ? 'text-sky-400 bg-sky-500/20 border-sky-500/30' : 'text-emerald-400 bg-emerald-500/20 border-emerald-500/30';
+                const platformIcon = isTelegram ? 'fab fa-telegram-plane' : 'fab fa-whatsapp';
+                const btnStyle = isTelegram ? 'bg-sky-500 hover:bg-sky-400' : 'bg-emerald-500 hover:bg-emerald-400';
+
+                return `
+                    <div class="immersive-card flex flex-col justify-between p-5 group">
+                        
+                        ${g.foto_url ? 
+                            `<img src="${g.foto_url}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 z-0">` : 
+                            `<div class="absolute inset-0 w-full h-full bg-zinc-900 flex items-center justify-center text-zinc-800 z-0"><i class="${platformIcon} text-7xl"></i></div>`
+                        }
+                        
+                        <div class="immersive-overlay"></div>
+
+                        <div class="z-10 flex items-center justify-between">
+                            <span class="text-[10px] font-bold px-2.5 py-1 rounded-md border uppercase tracking-wider ${badgeColor}">
+                                <i class="${platformIcon} mr-1"></i> ${g.plataforma}
+                            </span>
+                        </div>
+
+                        <div class="z-10 space-y-4">
+                            <div class="space-y-1.5">
+                                <h2 class="text-xl font-bold text-white tracking-tight leading-tight line-clamp-1 drop-shadow-md">${g.nome}</h2>
+                                <p class="text-xs text-zinc-300 font-medium leading-relaxed line-clamp-2 drop-shadow">
+                                    ${g.descricao || 'Acesse para conferir mais detalhes sobre esta comunidade.'}
+                                </p>
+                            </div>
+
+                            <a href="${g.link_url}" target="_blank" class="w-full ${btnStyle} text-black font-bold py-3 rounded-xl transition shadow-lg flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
+                                <i class="${platformIcon} text-sm"></i> Acessar Link
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        window.onload = carregarGrupos;
+    </script>
+</body>
+</html>

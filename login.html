@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-body: radial-gradient(circle at top, #111827, #050505 60%); --text-main: #ffffff; }
+        .light-mode { --bg-body: #f3f4f6; --text-main: #111827; }
+        body { background: var(--bg-body); color: var(--text-main); font-family: 'Inter', sans-serif; min-height: 100vh; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .light-mode .glass { background: #ffffff; border: 1px solid #e5e7eb; }
+        input { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="flex items-center justify-center p-6">
+
+    <div class="glass w-full max-w-md rounded-[40px] p-10 shadow-2xl">
+        <div class="text-center mb-10">
+            <h1 class="text-white font-black text-3xl tracking-tighter mb-2">TS <span class="text-emerald-500">CONNECT</span></h1>
+            <p class="text-gray-400 text-sm font-medium">Acesse sua conta para continuar</p>
+        </div>
+
+        <form onsubmit="realizarLogin(event)" class="space-y-6">
+            <div>
+                <label class="block text-[10px] font-black uppercase text-gray-500 mb-2 ml-1">E-mail</label>
+                <input type="email" id="loginEmail" placeholder="nome@exemplo.com" required class="w-full p-4 rounded-2xl text-white outline-none focus:border-emerald-500 transition-all bg-zinc-900 border-white/10">
+            </div>
+            <div>
+                <label class="block text-[10px] font-black uppercase text-gray-500 mb-2 ml-1">Senha</label>
+                <input type="password" id="loginSenha" placeholder="••••••••" required class="w-full p-4 rounded-2xl text-white outline-none focus:border-emerald-500 transition-all bg-zinc-900 border-white/10">
+            </div>
+            
+            <button type="submit" id="loginBtn" class="w-full bg-emerald-500 text-black font-black py-4 rounded-full hover:bg-emerald-400 transition-all shadow-lg hover:scale-[1.02] active:scale-[0.98]">
+                ENTRAR
+            </button>
+        </form>
+
+        <div class="text-center mt-8 text-sm">
+            <p class="text-gray-500 font-medium">Não tem uma conta? 
+                <a href="cadastro.html" class="text-emerald-500 font-bold hover:underline">Cadastre-se</a>
+            </p>
+            <a href="index.html" class="block mt-6 text-gray-600 hover:text-white transition font-black uppercase text-[10px] tracking-widest">
+                <i class="fas fa-arrow-left mr-2"></i> Voltar ao Início
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const _supabase = supabase.createClient(
+            'https://eghkaqyeycopjlevssny.supabase.co', 
+            'sb_publishable_jgCVb1oXAAGPIw3PALuB8w_iMSWX4iq'
+        );
+
+        async function realizarLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            btn.innerText = "ENTRANDO...";
+            btn.disabled = true;
+            
+            const emailDigitado = document.getElementById('loginEmail').value.trim();
+            const senhaDigitada = document.getElementById('loginSenha').value;
+            
+            // 1. Faz a autenticação oficial no banco de dados do Supabase
+            const { data: authData, error: authError } = await _supabase.auth.signInWithPassword({
+                email: emailDigitado,
+                password: senhaDigitada
+            });
+
+            if (authError) {
+                alert('Erro ao entrar: ' + authError.message);
+                btn.innerText = "ENTRAR";
+                btn.disabled = false;
+                return;
+            }
+
+            // 2. Busca os dados complementares do perfil para recuperar o WhatsApp
+            const { data: perfil, error: perfilError } = await _supabase
+                .from('perfis')
+                .select('whatsapp')
+                .eq('id', authData.user.id)
+                .single();
+
+            btn.innerText = "ENTRAR";
+            btn.disabled = false;
+
+            // 3. Pega o WhatsApp salvo no metadado ou na tabela e joga na URL de destino
+            let whatsapp = null;
+            if (perfil && perfil.whatsapp) {
+                whatsapp = perfil.whatsapp;
+            } else if (authData.user.user_metadata && authData.user.user_metadata.whatsapp) {
+                whatsapp = authData.user.user_metadata.whatsapp;
+            }
+
+            if (whatsapp) {
+                window.location.href = `cliente.html?zap=${encodeURIComponent(whatsapp)}`;
+            } else {
+                // Caso não ache nenhum WhatsApp, redireciona o usuário usando o ID único dele
+                window.location.href = `cliente.html?id=${authData.user.id}`;
+            }
+        }
+    </script>
+</body>
+</html>

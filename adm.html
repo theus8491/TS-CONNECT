@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADM | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #09090b; color: #ededed; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-card { background: linear-gradient(145deg, #121214, #18181b); border: 1px solid rgba(255, 255, 255, 0.06); }
+        .tab-btn { transition: all 0.2s; border-bottom: 2px solid transparent; }
+        .tab-btn.active { border-color: #10b981; color: #10b981; }
+        .type-btn { transition: all 0.2s; }
+        .type-btn.active { background-color: #10b981; color: #000000; }
+        
+        /* Mini preview imersivo para simular o card real do usuário */
+        .mini-immersive-preview {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .mini-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, #09090b 0%, rgba(9, 9, 11, 0.4) 100%);
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="p-6">
+
+    <main class="max-w-2xl mx-auto">
+        <div class="w-full flex justify-start mb-6">
+            <a href="index.html" class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors bg-zinc-900/50 border border-white/5 px-4 py-2 rounded-full backdrop-blur-sm">
+                <i class="fas fa-arrow-left text-xs text-emerald-500"></i> Voltar ao Início
+            </a>
+        </div>
+
+        <header class="mb-8 text-center">
+            <h1 class="text-2xl font-extrabold tracking-tight uppercase">Painel de Gerenciamento</h1>
+            
+            <div class="flex justify-center gap-2 mt-4">
+                <button onclick="mudarTabela('perfis')" id="type-perfis" class="type-btn active px-4 py-1.5 rounded-full font-bold text-xs border border-white/10 uppercase tracking-wider">Perfis VIP</button>
+                <button onclick="mudarTabela('grupos')" id="type-grupos" class="type-btn px-4 py-1.5 rounded-full font-bold text-xs border border-white/10 uppercase tracking-wider">Grupos</button>
+            </div>
+
+            <div class="flex justify-center gap-6 mt-6 border-b border-white/10 pb-2">
+                <button onclick="mudarAba('pendente')" id="btn-pendente" class="tab-btn active px-3 py-1 font-bold text-xs tracking-widest uppercase">PENDENTES</button>
+                <button onclick="mudarAba('aprovado')" id="btn-aprovado" class="tab-btn px-3 py-1 font-bold text-xs tracking-widest uppercase">APROVADOS</button>
+                <button onclick="mudarAba('reprovado')" id="btn-reprovado" class="tab-btn px-3 py-1 font-bold text-xs tracking-widest uppercase">REPROVADOS</button>
+            </div>
+        </header>
+
+        <div id="lista" class="space-y-4">
+            <div class="text-center text-gray-500">Carregando...</div>
+        </div>
+    </main>
+
+    <script>
+        const _supabase = supabase.createClient(
+            'https://eghkaqyeycopjlevssny.supabase.co', 
+            'sb_publishable_jgCVb1oXAAGPIw3PALuB8w_iMSWX4iq'
+        );
+
+        let statusAtual = 'pendente';
+        let tabelaAtual = 'perfis';
+
+        function mudarTabela(novaTabela) {
+            tabelaAtual = novaTabela;
+            document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('type-' + novaTabela).classList.add('active');
+            carregar();
+        }
+
+        function mudarAba(novoStatus) {
+            statusAtual = novoStatus;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + novoStatus).classList.add('active');
+            carregar();
+        }
+
+        async function carregar() {
+            const lista = document.getElementById('lista');
+            lista.innerHTML = "<div class='text-center text-sm text-zinc-500'>Buscando dados no banco...</div>";
+            
+            const { data, error } = await _supabase.from(tabelaAtual).select('*').eq('status', statusAtual);
+
+            if (error || !data || data.length === 0) {
+                lista.innerHTML = `<div class="p-10 text-center text-sm text-zinc-600 font-medium">Nenhum registro encontrado nesta categoria.</div>`;
+                return;
+            }
+
+            lista.innerHTML = data.map(item => {
+                if (tabelaAtual === 'perfis') {
+                    return `
+                        <div class="glass-card p-5 rounded-2xl flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-4 min-w-0">
+                                <img src="${item.foto_url || 'https://ui-avatars.com/api/?name=' + item.whatsapp}" class="w-12 h-12 rounded-full object-cover shrink-0 border border-white/10">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-sm truncate text-white">WhatsApp: ${item.whatsapp}</p>
+                                    <p class="text-[11px] text-zinc-500 line-clamp-1 mt-0.5">${item.bio || 'Sem bio'}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 shrink-0">
+                                ${statusAtual !== 'aprovado' ? `<button onclick="update('${item.id}', 'aprovado')" class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-2 rounded-lg text-[10px] font-bold hover:bg-emerald-500 hover:text-black transition-colors">APROVAR</button>` : ''}
+                                ${statusAtual !== 'reprovado' ? `<button onclick="update('${item.id}', 'reprovado')" class="bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-3 py-2 rounded-lg text-[10px] font-bold hover:bg-yellow-500 hover:text-black transition-colors">REPROVAR</button>` : ''}
+                                <button onclick="excluir('${item.id}')" class="bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-2 rounded-lg text-[10px] font-bold hover:bg-red-500 hover:text-black transition-colors">EXCLUIR</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="glass-card p-5 rounded-2xl flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-4 min-w-0">
+                                <div class="mini-immersive-preview shrink-0 flex items-center justify-center bg-zinc-900">
+                                    ${item.foto_url ? 
+                                        `<img src="${item.foto_url}" class="w-full h-full object-cover">` : 
+                                        `<i class="fab ${item.plataforma === 'telegram' ? 'fa-telegram-plane text-sky-500' : 'fa-whatsapp text-emerald-500'} text-2xl"></i>`
+                                    }
+                                    <div class="mini-overlay"></div>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <p class="font-bold text-sm truncate text-white">${item.nome}</p>
+                                        <span class="text-[9px] uppercase px-1.5 py-0.5 rounded font-extrabold ${item.plataforma === 'telegram' ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}">
+                                            ${item.plataforma}
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-emerald-400 line-clamp-1 my-0.5 truncate font-medium">${item.link_url}</p>
+                                    <p class="text-[11px] text-zinc-500 line-clamp-1">${item.descricao || 'Sem descrição'}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 shrink-0">
+                                ${statusAtual !== 'aprovado' ? `<button onclick="update('${item.id}', 'aprovado')" class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-2 rounded-lg text-[10px] font-bold hover:bg-emerald-500 hover:text-black transition-colors">APROVAR</button>` : ''}
+                                ${statusAtual !== 'reprovado' ? `<button onclick="update('${item.id}', 'reprovado')" class="bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-3 py-2 rounded-lg text-[10px] font-bold hover:bg-yellow-500 hover:text-black transition-colors">REPROVAR</button>` : ''}
+                                <button onclick="excluir('${item.id}')" class="bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-2 rounded-lg text-[10px] font-bold hover:bg-red-500 hover:text-black transition-colors">EXCLUIR</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        async function update(id, novoStatus) {
+            const { error } = await _supabase.from(tabelaAtual).update({ status: novoStatus }).eq('id', id);
+            if (error) {
+                alert('Erro ao atualizar status: ' + error.message);
+            } else {
+                carregar();
+            }
+        }
+
+        async function excluir(id) {
+            if(confirm('Certeza que deseja deletar permanentemente?')) {
+                const { error } = await _supabase.from(tabelaAtual).delete().eq('id', id);
+                if (error) {
+                    alert('Erro ao excluir item: ' + error.message);
+                } else {
+                    carregar();
+                }
+            }
+        }
+
+        window.onload = carregar;
+    </script>
+</body>
+</html>

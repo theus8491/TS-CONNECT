@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Cliente | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --bg-body: #09090b; 
+            --text-main: #f4f4f5; 
+        }
+        body { 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            font-family: 'Inter', sans-serif; 
+        }
+        .glass { 
+            background: rgba(20, 20, 23, 0.6); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-md flex justify-start mb-4">
+        <a href="index.html" class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors bg-zinc-900/50 border border-white/5 px-4 py-2 rounded-full backdrop-blur-sm">
+            <i class="fas fa-arrow-left text-xs text-emerald-500"></i> Voltar ao Início
+        </a>
+    </div>
+
+    <div id="painelCliente" class="glass w-full max-w-md rounded-2xl p-6 shadow-2xl">
+        <div class="text-center mb-6">
+            <h2 class="text-xl font-black text-white tracking-tight uppercase">Meu <span class="text-emerald-500">Perfil VIP</span></h2>
+            <p class="text-xs text-zinc-400 font-medium mt-1">Gerencie e atualize seus dados de exibição.</p>
+        </div>
+
+        <div class="flex flex-col items-center space-y-3 mb-6">
+            <div class="relative w-24 h-24 rounded-full overflow-hidden border-2 border-emerald-500/30 bg-zinc-950 flex items-center justify-center group">
+                <img id="avatarPreview" src="https://ui-avatars.com/api/?name=VIP" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer" onclick="document.getElementById('novaFotoFile').click()">
+                    <i class="fas fa-camera text-white text-lg"></i>
+                </div>
+            </div>
+            <button onclick="document.getElementById('novaFotoFile').click()" id="btnFoto" class="bg-zinc-900 border border-white/10 hover:border-zinc-700 text-zinc-300 font-bold px-3 py-1.5 rounded-xl text-[10px] uppercase tracking-wider transition">
+                Alterar Foto
+            </button>
+            <input type="file" id="novaFotoFile" accept="image/*" onchange="previewImagem(event)" class="hidden">
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Nome de Exibição</label>
+                <input type="text" id="clienteNome" placeholder="Seu nome ou apelido" required class="w-full bg-zinc-900 border border-white/5 p-3 rounded-xl text-white focus:border-emerald-500 outline-none text-sm font-medium">
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Sua Bio</label>
+                <textarea id="clienteBio" rows="3" required placeholder="Escreva algo sobre você..." class="w-full bg-zinc-900 border border-white/5 p-3 rounded-xl text-white focus:border-emerald-500 outline-none text-sm font-medium resize-none"></textarea>
+            </div>
+
+            <button onclick="salvarAlteracoes()" id="btnSalvar" class="w-full bg-emerald-500 text-black font-bold py-3.5 rounded-xl text-sm hover:bg-emerald-400 transition shadow-lg uppercase tracking-wider">
+                <i class="fas fa-save mr-1"></i> Salvar Alterações
+            </button>
+            
+            <button onclick="logout()" class="w-full bg-zinc-900/50 hover:bg-red-500/10 text-zinc-500 hover:text-red-400 font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition border border-transparent hover:border-red-500/20">
+                Sair da Conta
+            </button>
+        </div>
+    </div>
+
+    <footer class="mt-8 text-center">
+        <p class="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">© 2026 TS CONNECT. Todos os direitos reservados.</p>
+    </footer>
+
+    <script>
+        const _supabase = supabase.createClient(
+            'https://eghkaqyeycopjlevssny.supabase.co', 
+            'sb_publishable_jgCVb1oXAAGPIw3PALuB8w_iMSWX4iq'
+        );
+
+        let clienteLogadoId = null;
+        let fotoUrlAtual = ""; 
+        let arquivoFotoSelecionado = null; 
+
+        // Carrega o perfil baseado na sessão ativa do utilizador
+        async function carregarPerfilCliente() {
+            // Obtém o utilizador atualmente logado no sistema
+            const { data: { user }, error: authError } = await _supabase.auth.getUser();
+
+            if (authError || !user) {
+                alert("Acesso negado. Por favor, faça o login primeiro.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            clienteLogadoId = user.id;
+
+            // Busca os dados na tabela 'perfis' usando o UUID do Auth
+            const { data, error } = await _supabase
+                .from('perfis')
+                .select('*')
+                .eq('id', clienteLogadoId)
+                .maybeSingle();
+
+            if (error || !data) {
+                console.log("Perfil não encontrado na tabela, usando dados do Auth metadata.");
+                document.getElementById('clienteNome').value = user.user_metadata?.display_name || "";
+                document.getElementById('avatarPreview').src = 'https://ui-avatars.com/api/?name=' + (user.user_metadata?.display_name || 'VIP');
+                return;
+            }
+
+            document.getElementById('clienteNome').value = data.nome || "";
+            document.getElementById('clienteBio').value = data.bio || "";
+            
+            fotoUrlAtual = data.foto_url || "";
+            if (fotoUrlAtual) {
+                document.getElementById('avatarPreview').src = fotoUrlAtual;
+            } else {
+                document.getElementById('avatarPreview').src = 'https://ui-avatars.com/api/?name=' + (data.nome || 'VIP');
+            }
+        }
+
+        function previewImagem(event) {
+            const file = event.target.files[0];
+            if (file) {
+                arquivoFotoSelecionado = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('avatarPreview').src = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function salvarAlteracoes() {
+            if (!clienteLogadoId) return;
+
+            const novoNome = document.getElementById('clienteNome').value.trim();
+            const novaBio = document.getElementById('clienteBio').value.trim();
+
+            if (!novoNome || !novaBio) {
+                alert('Os campos Nome e Bio não podem ficar vazios.');
+                return;
+            }
+
+            const btnSalvar = document.getElementById('btnSalvar');
+            btnSalvar.innerText = "SALVANDO...";
+            btnSalvar.disabled = true;
+
+            let urlFotoFinal = fotoUrlAtual;
+
+            if (arquivoFotoSelecionado) {
+                const fileExt = arquivoFotoSelecionado.name.split('.').pop();
+                const fileName = `${Date.now()}_${Math.random()}.${fileExt}`;
+                
+                const { error: uploadError } = await _supabase.storage
+                    .from('fotos')
+                    .upload(fileName, arquivoFotoSelecionado);
+
+                if (uploadError) {
+                    alert("Erro ao subir a nova foto: " + uploadError.message);
+                    btnSalvar.innerHTML = '<i class="fas fa-save mr-1"></i> Salvar Alterações';
+                    btnSalvar.disabled = false;
+                    return;
+                }
+
+                const { data } = _supabase.storage.from('fotos').getPublicUrl(fileName);
+                urlFotoFinal = data.publicUrl;
+            }
+
+            // Atualiza o registro correto usando o ID único
+            const { error } = await _supabase
+                .from('perfis')
+                .update({ 
+                    nome: novoNome,
+                    bio: novaBio, 
+                    foto_url: urlFotoFinal 
+                })
+                .eq('id', clienteLogadoId);
+
+            if (error) {
+                alert('Erro ao atualizar seu perfil: ' + error.message);
+            } else {
+                alert('Perfil atualizado com sucesso!');
+                fotoUrlAtual = urlFotoFinal;
+                arquivoFotoSelecionado = null;
+            }
+
+            btnSalvar.innerHTML = '<i class="fas fa-save mr-1"></i> Salvar Alterações';
+            btnSalvar.disabled = false;
+        }
+
+        // Encerra a sessão no Supabase de verdade
+        async function logout() {
+            await _supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+
+        window.onload = function() {
+            carregarPerfilCliente();
+        }
+    </script>
+</body>
+</html>

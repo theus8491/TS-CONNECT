@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suporte | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-body: radial-gradient(circle at top, #111827, #050505 60%); --text-main: #ffffff; --text-sub: #9ca3af; }
+        body { background: var(--bg-body); color: var(--text-main); font-family: sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-6">
+
+    <!-- Navegação -->
+    <nav class="mb-12">
+        <a href="index.html" class="text-emerald-500 font-black uppercase text-sm hover:underline">
+            <i class="fas fa-arrow-left mr-2"></i> Voltar ao Início
+        </a>
+    </nav>
+
+    <!-- Conteúdo do Suporte -->
+    <main class="max-w-2xl mx-auto glass p-10 rounded-[40px] text-center shadow-2xl">
+        <div class="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <i class="fas fa-headset text-3xl text-emerald-500"></i>
+        </div>
+        
+        <h1 class="text-3xl font-black text-white mb-4">Central de Suporte</h1>
+        <p class="text-sub mb-8">Precisa de ajuda? Clique abaixo para falar diretamente comigo no WhatsApp.</p>
+
+        <div class="grid gap-4">
+            <a href="https://wa.me/5571984373174" target="_blank" class="block w-full bg-emerald-500 text-black font-black py-4 rounded-full hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20">
+                <i class="fab fa-whatsapp mr-2"></i> CHAMAR NO WHATSAPP
+            </a>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full mt-16 pb-8 text-center border-t border-emerald-500/10 pt-8">
+        <p class="text-[10px] text-gray-600 uppercase">&copy; 2026 TS CONNECT. TODOS OS DIREITOS RESERVADOS.</p>
+    </footer>
+
+</body>
+</html>

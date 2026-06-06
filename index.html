@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil VIP | TS CONNECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-body: radial-gradient(circle at top, #111827, #050505 60%); --text-main: #ffffff; --text-sub: #9ca3af; }
+        .light-mode { --bg-body: #f3f4f6; --text-main: #111827; --text-sub: #4b5563; }
+        body { background: var(--bg-body); color: var(--text-main); transition: 0.4s; font-family: 'Inter', sans-serif; }
+        h1, h2, h3, a, p, nav a { color: var(--text-main) !important; }
+        .light-mode h3, .light-mode h2 { color: #111827 !important; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .light-mode .glass { background: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <nav class="w-full p-6 flex justify-center gap-8 text-sm font-black uppercase tracking-widest">
+        <a href="cadastro.html" class="hover:text-emerald-500 transition">Cadastro</a>
+        <a href="login.html" class="hover:text-emerald-500 transition">Login</a>
+        <a href="grupos.html" target="_blank" class="text-emerald-500 hover:text-white transition">
+            <i class="fab fa-telegram mr-1"></i> GRUPO
+        </a>
+    </nav>
+
+    <main class="flex-grow flex flex-col items-center p-6 space-y-12 w-full max-w-4xl mx-auto">
+        <div class="max-w-xl text-center px-6 mt-10 relative">
+            <button onclick="toggleTheme()" class="absolute -top-12 right-0 bg-white/10 w-10 h-10 rounded-full hover:bg-emerald-500 transition">
+                <i class="fas fa-adjust"></i>
+            </button>
+            
+            <h3 id="admTrigger" class="text-white font-black text-3xl mb-4 tracking-tighter cursor-pointer select-none">TS <span class="text-emerald-500">CONNECT</span></h3>
+            <div class="w-24 h-1 bg-emerald-500 mx-auto rounded-full mb-6"></div>
+            
+            <p class="text-gray-400 text-sm leading-relaxed font-medium bg-white/5 p-6 rounded-2xl border border-white/5 backdrop-blur-sm mb-6">
+                Plataforma exclusiva e independente, criada para intermediar a divulgação de contatos de forma ágil, segura e sem intermediários.
+            </p>
+
+            <a href="https://chat.whatsapp.com/Ism9RhKaLNrDuuVUrqRsAV" target="_blank" class="w-full flex items-center justify-center gap-3 bg-emerald-500 text-black font-black py-5 rounded-full text-lg hover:bg-emerald-400 transition-all shadow-lg hover:scale-[1.02]">
+                <i class="fab fa-whatsapp text-2xl"></i> ENTRAR NO GRUPO OFICIAL
+            </a>
+        </div>
+
+        <div id="containerPerfis" class="flex flex-wrap justify-center gap-6 w-full">
+            <p class="text-gray-500">Carregando perfis VIP...</p>
+        </div>
+    </main>
+
+    <div id="fotoModal" class="fixed inset-0 bg-black/90 backdrop-blur-md hidden justify-center items-center z-50 p-4">
+        <button id="fecharModal" class="absolute top-6 right-6 text-white hover:text-emerald-500 text-3xl transition-colors duration-300">
+            <i class="fas fa-times"></i>
+        </button>
+        <img id="fotoAmpliada" src="" alt="Foto Ampliada" class="max-w-full max-h-[85vh] rounded-2xl object-contain border border-white/10 shadow-2xl">
+    </div>
+
+    <footer class="w-full mt-20 py-10 border-t border-white/5 bg-black/20 text-center">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="flex flex-wrap justify-center gap-6 mb-6">
+                <a href="suporte.html" class="text-xs text-gray-500 hover:text-emerald-500 uppercase font-bold tracking-widest transition">Suporte</a>
+                <a href="termos.html" class="text-xs text-gray-500 hover:text-emerald-500 uppercase font-bold tracking-widest transition">Termos de Uso</a>
+                <a href="privacidade.html" class="text-xs text-gray-500 hover:text-emerald-500 uppercase font-bold tracking-widest transition">Privacidade</a>
+            </div>
+            <p class="text-[10px] text-gray-600 uppercase tracking-widest font-bold">© 2026 TS CONNECT. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <a href="suporte.html" class="fixed bottom-8 right-8 bg-emerald-500 text-black w-14 h-14 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-all duration-300 z-50">
+        <i class="fas fa-headset text-2xl"></i>
+    </a>
+
+    <script>
+        const _supabase = supabase.createClient(
+            'https://eghkaqyeycopjlevssny.supabase.co', 
+            'sb_publishable_jgCVb1oXAAGPIw3PALuB8w_iMSWX4iq'
+        );
+
+        let clicks = 0;
+        document.getElementById('admTrigger').addEventListener('click', () => {
+            clicks++;
+            if (clicks === 3) { window.location.href = 'login-adm.html'; }
+            setTimeout(() => { clicks = 0; }, 1500);
+        });
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+        }
+
+        const modal = document.getElementById('fotoModal');
+        function abrirFoto(url) {
+            document.getElementById('fotoAmpliada').src = url;
+            modal.classList.replace('hidden', 'flex');
+        }
+        function fecharFoto() { modal.classList.replace('flex', 'hidden'); }
+        document.getElementById('fecharModal').onclick = fecharFoto;
+        modal.onclick = (e) => { if(e.target === modal) fecharFoto(); };
+
+        async function carregarPerfis() {
+            const container = document.getElementById('containerPerfis');
+            const { data, error } = await _supabase.from('perfis').select('*').eq('status', 'aprovado');
+            
+            if (error) { container.innerHTML = '<p class="text-red-500">Erro ao carregar dados.</p>'; return; }
+            if (!data || data.length === 0) { container.innerHTML = '<p class="text-gray-500">Nenhum perfil aprovado no momento.</p>'; return; }
+
+            container.innerHTML = data.map(p => {
+                const instaUser = p.Instagram || p.instagram || '';
+                const limpaUser = instaUser.replace('@', '').trim();
+                const linkInsta = limpaUser ? `https://instagram.com/${limpaUser}` : '#';
+
+                return `
+                <div class="w-full max-w-[310px] h-[450px] rounded-[32px] overflow-hidden relative shadow-2xl transition-all duration-300 hover:scale-[1.02] hover:shadow-emerald-500/10 border border-white/10 flex flex-col justify-end bg-zinc-950">
+                    
+                    <img src="${p.foto_url}" class="absolute inset-0 w-full h-full object-cover z-0 cursor-pointer" onclick="abrirFoto('${p.foto_url}')">
+                    
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/10 z-10 pointer-events-none"></div>
+                    
+                    <div class="absolute top-4 left-4 z-20 bg-emerald-500 text-black px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider shadow-md">
+                        <i class="fas fa-crown text-[8px] mr-1"></i> VIP
+                    </div>
+
+                    <div class="p-6 relative z-20 w-full flex flex-col">
+                        
+                        <div class="text-left mb-4">
+                            <h2 class="text-xl font-black text-white tracking-tight drop-shadow-md line-clamp-1 mb-1">${p.nome || 'Usuário VIP'}</h2>
+                            <p class="text-xs text-zinc-300 font-medium tracking-wide drop-shadow-sm line-clamp-2 leading-relaxed min-h-[32px]">${p.bio || 'Confira minhas redes sociais abaixo para mais detalhes.'}</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 w-full">
+                            <a href="https://wa.me/${p.whatsapp.replace(/\D/g, '')}" target="_blank" class="bg-emerald-500 text-black font-black py-3 rounded-2xl hover:bg-emerald-400 transition-all text-center flex items-center justify-center gap-1 text-[11px] uppercase tracking-wider shadow-lg">
+                                <i class="fab fa-whatsapp text-sm"></i> WhatsApp
+                            </a>
+                            <a href="${linkInsta}" target="_blank" class="bg-white/5 border border-white/10 text-white font-bold py-3 rounded-2xl hover:border-emerald-500 hover:text-emerald-500 transition-all text-center flex items-center justify-center gap-1 text-[11px] uppercase tracking-wider backdrop-blur-md">
+                                <i class="fab fa-instagram text-sm"></i> Instagram
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+        
+        window.onload = () => {
+            if (localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
+            carregarPerfis();
+        };
+    </script>
+</body>
+</html>
